@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+.DS_Store
+xcuserdata/
+JUNO-Di Editor.app/
+*.zip
+Docs/JUNO-Di_MI.pdf
