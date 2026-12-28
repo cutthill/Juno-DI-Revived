@@ -1,7 +1,18 @@
-.build/
-.swiftpm/
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Node / Tauri CLI helper
+node_modules/
+
+# OS & Build artifacts
 .DS_Store
-xcuserdata/
-JUNO-Di Editor.app/
 *.zip
+*.dmg
+*.msi
+*.exe
+*.AppImage
+*.deb
+JUNO-Di Editor.app/
+Juno DI Revived.app/
 Docs/JUNO-Di_MI.pdf

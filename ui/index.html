@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Juno DI Revived — Patch Editor &amp; Librarian</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Left Librarian Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <span class="brand-dot"></span>
+          <span class="brand-title">LIBRARIAN</span>
+          <span id="osBadge" class="os-badge">DESKTOP</span>
+        </div>
+        <div class="seg-group" id="sidebarTabs">
+          <button class="seg-btn active" data-tab="user">User (128)</button>
+          <button class="seg-btn" data-tab="presets">Presets</button>
+          <button class="seg-btn" data-tab="library">Local Lib</button>
+        </div>
+      </div>
+
+      <div id="sidebarControls" class="sidebar-controls"></div>
+      <div id="scanProgressWrap" class="progress-wrap hidden">
+        <div id="scanProgressBar" class="progress-bar"></div>
+      </div>
+      <div id="sidebarList" class="sidebar-list"></div>
+      <input type="file" id="hiddenFileInput" accept=".syx,.json" class="hidden" />
+    </aside>
+
+    <!-- Main Synth Editor Area -->
+    <main class="main-pane">
+      <!-- Top Hardware Connection & Audition Strip -->
+      <header class="top-toolbar">
+        <div class="conn-group">
+          <span id="connLed" class="led offline"></span>
+          <span class="hw-title">ROLAND JUNO-Di</span>
+          <span id="connSummary" class="conn-summary">USB Offline (Use GENERIC Mode)</span>
+          <button id="btnPorts" class="btn btn-sm" title="Select MIDI Input/Output Ports">MIDI Ports</button>
+          <button id="btnReconnect" class="btn btn-sm" title="Reconnect &amp; Handshake">Reconnect</button>
+        </div>
+
+        <div class="audition-group">
+          <span class="mini-label">AUDITION</span>
+          <button class="btn btn-xs" data-chord="48">C3</button>
+          <button class="btn btn-xs" data-chord="60">C4</button>
+          <button class="btn btn-xs" data-chord="60,64,67,71">Maj7</button>
+          <button class="btn btn-xs" data-chord="57,60,64,67,71">Min9</button>
+          <button id="btnPanic" class="btn btn-xs" title="All Notes Off">■</button>
+          <span class="mini-label" title="Audition Note Velocity (test 4 velocity layers!)">Vel</span>
+          <input id="auditionVel" type="range" min="1" max="127" value="102" class="mini-slider" />
+          <span id="auditionVelVal" class="mono-val">102</span>
+        </div>
+
+        <div class="action-group">
+          <button id="btnSync" class="btn btn-sm">SYNC Read</button>
+          <button id="btnPush" class="btn btn-sm">Push to Synth</button>
+          <button id="btnWriteUser" class="btn btn-sm btn-amber">Write User…</button>
+          <button id="btnMonitor" class="btn btn-sm" title="Live MIDI &amp; SysEx Monitor">SysEx Log</button>
+        </div>
+      </header>
+
+      <!-- Backlit JUNO-Di LCD + Tone 1-4 Master Strip -->
+      <section class="lcd-strip">
+        <div class="lcd-box">
+          <div class="lcd-row-top">
+            <div class="seg-group compact" id="modeSwitch">
+              <button class="seg-btn active" data-mode="0">PATCH</button>
+              <button class="seg-btn" data-mode="1">PERFORM</button>
+            </div>
+            <span id="bankProgBadge" class="bank-badge">PR-A 001</span>
+            <input id="patchNameInput" type="text" maxlength="12" class="lcd-name-input" value="INIT PATCH" spellcheck="false" />
+            <select id="patchCategorySelect" class="lcd-select"></select>
+            <span id="editedBadge" class="edited-badge hidden">EDITED</span>
+          </div>
+          <div class="lcd-row-bottom">
+            <label class="lcd-inline">
+              <span>LEVEL</span>
+              <input id="lcdLevel" type="range" min="0" max="127" value="120" class="mini-slider cyan" />
+              <span id="lcdLevelVal" class="mono-val">120</span>
+            </label>
+            <label class="lcd-inline">
+              <span>PAN</span>
+              <input id="lcdPan" type="range" min="0" max="127" value="64" class="mini-slider cyan" />
+              <span id="lcdPanVal" class="mono-val">C</span>
+            </label>
+            <button id="btnPoly" class="pill-toggle active">POLY</button>
+            <button id="btnPorta" class="pill-toggle">PORTA</button>
+            <button id="btnKbdVel" class="pill-toggle active" title="Hardware Keybed Velocity Sensitivity (System Controller 02 00 40 02)">KBD VEL: REAL</button>
+            <span id="statusBanner" class="status-banner">Ready — connect Roland JUNO-Di in GENERIC USB mode</span>
+          </div>
+        </div>
+
+        <div class="tones-master-box">
+          <div class="tones-master-hdr">
+            <span>TONES (1–4)</span>
+            <div class="tones-util-btns">
+              <button id="btnCopyTone" class="btn btn-xs" title="Copy Selected Tone">Copy</button>
+              <button id="btnPasteTone" class="btn btn-xs" title="Paste into Selected Tone" disabled>Paste</button>
+              <button id="btnInitPatch" class="btn btn-xs" title="Initialize Patch">Init</button>
+            </div>
+          </div>
+          <div id="toneMasterGrid" class="tones-master-grid"></div>
+        </div>
+      </section>
+
+      <!-- 8-Tab Synth Editor Bar -->
+      <nav id="editorTabBar" class="editor-tabs">
+        <button class="tab-btn active" data-edtab="common">Common &amp; Structure</button>
+        <button class="tab-btn" data-edtab="wg">WG / Pitch</button>
+        <button class="tab-btn" data-edtab="tvf">TVF (Filter)</button>
+        <button class="tab-btn" data-edtab="tva">TVA (Amp)</button>
+        <button class="tab-btn" data-edtab="lfo">LFO &amp; Step</button>
+        <button class="tab-btn" data-edtab="matrix">Matrix Ctrl</button>
+        <button class="tab-btn" data-edtab="effects">Effects (MFX)</button>
+        <button class="tab-btn" data-edtab="grid">4-Tone Grid</button>
+      </nav>
+
+      <!-- Active Tab Content -->
+      <section id="editorContent" class="editor-content"></section>
+    </main>
+  </div>
+
+  <!-- Modal Overlay -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="modalBox" class="modal-box"></div>
+  </div>
+
+  <script src="catalogs.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
