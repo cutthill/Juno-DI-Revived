@@ -32,25 +32,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: 'macos-15'
-            target: 'aarch64-apple-darwin'
-            args: '--target aarch64-apple-darwin'
-            label: 'macOS (Apple Silicon)'
-          - platform: 'macos-15-intel'
-            target: 'x86_64-apple-darwin'
-            args: '--target x86_64-apple-darwin'
-            label: 'macOS (Intel)'
           - platform: 'windows-latest'
             target: ''
             args: ''
             label: 'Windows (x64)'
+            is_macos: false
           - platform: 'ubuntu-22.04'
             target: ''
             args: ''
             label: 'Linux (x64 .deb / .AppImage)'
+            is_macos: false
+          - platform: 'macos-15'
+            target: 'aarch64-apple-darwin'
+            args: '--target aarch64-apple-darwin'
+            label: 'macOS (Apple Silicon)'
+            is_macos: true
+          - platform: 'macos-15-intel'
+            target: 'x86_64-apple-darwin'
+            args: '--target x86_64-apple-darwin'
+            label: 'macOS (Intel)'
+            is_macos: true
 
     name: Build ${{ matrix.label }}
+    if: "!matrix.is_macos || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'"
     runs-on: ${{ matrix.platform }}
+    continue-on-error: ${{ matrix.is_macos }}
 
     steps:
       - name: Checkout repository

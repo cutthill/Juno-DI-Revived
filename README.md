@@ -63,6 +63,12 @@ cargo test
 cargo build --release
 ```
 
+### Build & Upload Both macOS DMGs (`aarch64` + `x64`) Locally
+```bash
+./release_macos_dmgs.sh           # Builds Apple Silicon & Intel DMGs into ./dist-macos/
+./release_macos_dmgs.sh v0.1.1    # Builds and uploads both DMGs to a GitHub Release tag
+```
+
 ## Documentation Reference
 
 Roland's official **JUNO-Di MIDI Implementation** manual is available directly from Roland Support:  

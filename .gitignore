@@ -15,4 +15,5 @@ node_modules/
 *.deb
 JUNO-Di Editor.app/
 Juno DI Revived.app/
+dist-macos/
 Docs/JUNO-Di_MI.pdf
