@@ -1578,7 +1578,7 @@ dependencies = [
 
 [[package]]
 name = "juno-di-revived"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "dirs 5.0.1",
  "midir",

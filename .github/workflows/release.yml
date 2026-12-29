@@ -10,22 +10,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  test-rust-core:
-    name: Rust Protocol & SysEx Unit Tests
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install Linux WebKitGTK & ALSA headers
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev
-      - name: Run cargo test
-        working-directory: src-tauri
-        run: cargo test
-
   build-desktop:
-    needs: test-rust-core
     permissions:
       contents: write
     strategy:
@@ -33,30 +18,112 @@ jobs:
       matrix:
         include:
           - platform: 'windows-latest'
-            target: ''
-            args: ''
             label: 'Windows (x64)'
-            is_macos: false
-          - platform: 'ubuntu-22.04'
-            target: ''
-            args: ''
-            label: 'Linux (x64 .deb / .AppImage)'
-            is_macos: false
+          - platform: 'ubuntu-24.04'
+            label: 'Linux (x64 .deb / .rpm / .AppImage)'
+
+    name: Build ${{ matrix.label }}
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (for prebuilt @tauri-apps/cli)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install Linux dependencies (WebKitGTK 4.1 + ALSA MIDI)
+        if: matrix.platform == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            xdg-utils \
+            libasound2-dev
+
+      - name: Run Rust Protocol & SysEx Unit Tests
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Install Tauri CLI
+        run: npm install
+
+      - name: Build Desktop Bundles (Verify CI on branch push)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          NO_STRIP: true
+        run: npx tauri build
+
+      - name: Build & Upload Release Assets (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          NO_STRIP: true
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Juno DI Revived ${{ github.ref_name }}'
+          releaseBody: |
+            Cross-platform **Roland JUNO-Di Patch Editor & Librarian** for **macOS, Windows, and Linux**.
+
+            ### Downloads by Operating System
+            - **macOS (Apple Silicon M1–M4+, macOS 11–28+):** `Juno.DI.Revived_*_aarch64.dmg` (right-click `Juno DI Revived.app` → **Open** on first launch)
+            - **macOS (Intel x86_64, macOS 10.14+):** `Juno.DI.Revived_*_x64.dmg` (supports macOS 10.14 Mojave and newer; right-click `Juno DI Revived.app` → **Open** on first launch)
+            - **Windows 10 / 11 (64-bit):** `Juno.DI.Revived_*_x64-setup.exe` or `.msi`
+            - **Linux (Ubuntu / Debian / Fedora / AppImage x86_64):** `Juno.DI.Revived_*_amd64.deb`, `.x86_64.rpm`, or `.AppImage`
+
+            > **Hardware Setup:** Set your JUNO-Di USB Driver to **`GENERIC`** (`MENU` → `SYSTEM` → `MIDI` → `USB Driver` → `GENERIC`, then power-cycle) so macOS CoreMIDI, Windows WinMM, and Linux ALSA recognize it natively without proprietary drivers.
+          releaseDraft: false
+          prerelease: false
+
+  build-macos:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - platform: 'macos-15'
             target: 'aarch64-apple-darwin'
             args: '--target aarch64-apple-darwin'
+            macos_target: '11.0'
+            rustflags: '-C link-arg=-mmacosx-version-min=11.0'
             label: 'macOS (Apple Silicon)'
-            is_macos: true
           - platform: 'macos-15-intel'
             target: 'x86_64-apple-darwin'
             args: '--target x86_64-apple-darwin'
+            macos_target: '10.14'
+            rustflags: '-C link-arg=-mmacosx-version-min=10.14'
             label: 'macOS (Intel)'
-            is_macos: true
 
     name: Build ${{ matrix.label }}
-    if: "!matrix.is_macos || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'"
     runs-on: ${{ matrix.platform }}
-    continue-on-error: ${{ matrix.is_macos }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos_target }}
+      RUSTFLAGS: ${{ matrix.rustflags }}
 
     steps:
       - name: Checkout repository
@@ -77,31 +144,11 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
-      - name: Install Linux dependencies (WebKitGTK 4.1 + ALSA MIDI)
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            build-essential \
-            curl \
-            wget \
-            file \
-            libxdo-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            xdg-utils \
-            libasound2-dev
-
       - name: Install Tauri CLI
         run: npm install
 
-      - name: Build Desktop Bundles (Verify CI on branch push)
+      - name: Build Desktop Bundles (workflow_dispatch)
         if: "!startsWith(github.ref, 'refs/tags/v')"
-        env:
-          APPIMAGE_EXTRACT_AND_RUN: 1
         run: npx tauri build ${{ matrix.args }}
 
       - name: Build & Upload Release Assets (on v* tag)
@@ -109,20 +156,9 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APPIMAGE_EXTRACT_AND_RUN: 1
         with:
           tagName: ${{ github.ref_name }}
           releaseName: 'Juno DI Revived ${{ github.ref_name }}'
-          releaseBody: |
-            Cross-platform **Roland JUNO-Di Patch Editor & Librarian** for **macOS, Windows, and Linux**.
-
-            ### Downloads by Operating System
-            - **macOS (Apple Silicon M1–M4+, macOS 14–28+):** `Juno.DI.Revived_*_aarch64.dmg` (right-click `Juno DI Revived.app` → **Open** on first launch)
-            - **macOS (Intel):** `Juno.DI.Revived_*_x64.dmg`
-            - **Windows 10 / 11 (64-bit):** `Juno.DI.Revived_*_x64-setup.exe` or `.msi`
-            - **Linux (Ubuntu / Debian / AppImage x86_64):** `Juno.DI.Revived_*_amd64.deb` or `.AppImage`
-
-            > **Hardware Setup:** Set your JUNO-Di USB Driver to **`GENERIC`** (`MENU` → `SYSTEM` → `MIDI` → `USB Driver` → `GENERIC`, then power-cycle) so macOS CoreMIDI, Windows WinMM, and Linux ALSA recognize it natively without proprietary drivers.
           releaseDraft: false
-          prerelease: true
+          prerelease: false
           args: ${{ matrix.args }}

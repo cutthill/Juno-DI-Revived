@@ -1,7 +1,8 @@
 (() => {
   const CAT = window.JUNO_CATALOGS;
-  const tauriCore = window.__TAURI__?.core;
-  const tauriEvent = window.__TAURI__?.event;
+  const tauriCore = window.__TAURI__ && window.__TAURI__.core;
+  const tauriEvent = window.__TAURI__ && window.__TAURI__.event;
+  const toneTextColor = (idx) => (idx >= 2 ? "#090b0f" : "#f7faff");
 
   const invoke = async (cmd, args = {}) => {
     if (!tauriCore) throw new Error("Tauri runtime unavailable");
@@ -199,7 +200,8 @@
       selBtn.textContent = `T${t + 1}`;
       if (isSel) {
         selBtn.style.background = col;
-        selBtn.style.color = "#0b1016";
+        selBtn.style.borderColor = col;
+        selBtn.style.color = toneTextColor(t);
       }
       selBtn.onclick = () => {
         state.selectedTone = t;
@@ -253,23 +255,10 @@
       };
 
       const btnScan = document.createElement("button");
-      btnScan.className = "btn btn-sm";
+      btnScan.className = "btn btn-sm btn-blue";
       btnScan.textContent = "Scan 128";
       btnScan.style.whiteSpace = "nowrap";
-      btnScan.onclick = async () => {
-        try {
-          setStatus("Scanning 128 User Patches from JUNO-Di…");
-          document.getElementById("scanProgressWrap").classList.remove("hidden");
-          const slots = await invoke("scan_user_bank");
-          state.userSlots = slots;
-          renderUserSlotRows(list);
-          setStatus("Loaded 128 User Patch slots from JUNO-Di");
-        } catch (e) {
-          setStatus(`${e}`);
-        } finally {
-          document.getElementById("scanProgressWrap").classList.add("hidden");
-        }
-      };
+      btnScan.onclick = scanUserBankSlots;
       row1.append(catFilter, btnScan);
 
       const row2 = document.createElement("div");
@@ -302,7 +291,7 @@
       };
 
       const hint = document.createElement("div");
-      hint.style.color = "var(--muted)";
+      hint.style.color = "var(--silver-mid)";
       hint.style.fontSize = "10.5px";
       hint.textContent = "Click any factory preset to switch your JUNO-Di and pull all 4 Tones, Envelopes & MFX into the editor.";
       ctrls.append(bankSel, hint);
@@ -337,23 +326,15 @@
       row.className = "btn-row";
 
       const btnSave = document.createElement("button");
-      btnSave.className = "btn btn-sm";
+      btnSave.className = "btn btn-sm btn-blue";
       btnSave.style.flex = "1";
       btnSave.textContent = "+ Save Current";
-      btnSave.onclick = async () => {
-        const lib = await invoke("save_to_local_library", {
-          notes: `${state.status.currentBankId} ${String(state.status.currentProgram + 1).padStart(3, "0")}`,
-          patch: state.activePatch
-        });
-        state.localLibrary = lib;
-        renderSidebar();
-        setStatus(`Saved '${patchNameFromBytes(state.activePatch.common)}' to Local Library`);
-      };
+      btnSave.onclick = saveCurrentToLocalLibrary;
 
       const btnExp = document.createElement("button");
       btnExp.className = "btn btn-sm";
       btnExp.style.flex = "1";
-      btnExp.textContent = "Export .syx";
+      btnExp.textContent = "Save As .syx";
       btnExp.onclick = () => exportPatchSyx(state.activePatch);
 
       row.append(btnSave, btnExp);
@@ -366,7 +347,7 @@
       ctrls.append(row, btnImp);
 
       if (state.localLibrary.length === 0) {
-        list.innerHTML = `<div style="padding:24px 12px;text-align:center;color:var(--muted)">No local patches saved yet.<br><br>Click <b>+ Save Current</b> or import a <code>.syx</code> file to keep unlimited patches on your computer.</div>`;
+        list.innerHTML = `<div style="padding:24px 12px;text-align:center;color:var(--silver-mid)">No local patches saved yet.<br><br>Click <b>+ Save Current</b> (or <b>File → Save</b>) or import a <code>.syx</code> file to keep unlimited patches on your computer.</div>`;
       } else {
         state.localLibrary.forEach((item) => {
           const name = patchNameFromBytes(item.patch.common);
@@ -376,7 +357,7 @@
           r.innerHTML = `
             <div style="flex:1;overflow:hidden">
               <div class="slot-name" style="font-weight:700">${escapeHtml(name)}</div>
-              <div style="font-size:9.5px;color:var(--muted)">${cat.name} • ${escapeHtml(item.notes || item.savedAt)}</div>
+              <div style="font-size:9.5px;color:var(--silver-mid)">${cat.name} • ${escapeHtml(item.notes || item.savedAt)}</div>
             </div>
           `;
           const btnAud = document.createElement("button");
@@ -621,7 +602,8 @@
         tb.textContent = `Tone ${i + 1}`;
         if (i === tIdx) {
           tb.style.background = CAT.toneColors[i];
-          tb.style.color = "#0b1016";
+          tb.style.borderColor = CAT.toneColors[i];
+          tb.style.color = toneTextColor(i);
         }
         tb.onclick = () => {
           state.selectedTone = i;
@@ -690,7 +672,7 @@
     const rightStack = document.createElement("div");
     rightStack.className = "col-stack";
 
-    const c2 = makeCard("Mono / Poly & Portamento", "var(--amber)");
+    const c2 = makeCard("Mono / Poly & Portamento", "var(--silver)");
     c2.append(
       makeSelect("Voice Mode", p.common[0x16], CAT.monoPoly, (v) => setCommon(p, 0x16, v)),
       makeToggle("Legato Switch", p.common[0x17] !== 0, (on) => setCommon(p, 0x17, on ? 1 : 0)),
@@ -699,20 +681,20 @@
       makeSelect("Portamento Mode", p.common[0x1a], CAT.portaModes, (v) => setCommon(p, 0x1a, v)),
       makeSelect("Portamento Type", p.common[0x1b], CAT.portaTypes, (v) => setCommon(p, 0x1b, v)),
       makeSelect("Portamento Start", p.common[0x1c], CAT.portaStarts, (v) => setCommon(p, 0x1c, v)),
-      makeSlider("Portamento Time", p.common[0x1d], 0, 127, { accent: "var(--amber)", onChange: (v) => setCommon(p, 0x1d, v) })
+      makeSlider("Portamento Time", p.common[0x1d], 0, 127, { accent: "var(--blue)", onChange: (v) => setCommon(p, 0x1d, v) })
     );
 
-    const c3 = makeCard("Global Knob Offsets & Structure", "var(--amber)");
+    const c3 = makeCard("Global Knob Offsets & Structure", "var(--red-bright)");
     const structures = Array.from({ length: 10 }, (_, i) => `TYPE ${i + 1}`);
     const setTmt = (off, v) => {
       p.tmt[off] = v & 0x7f;
       queueSliceWrite("tmt", off, [p.tmt[off]]);
     };
     c3.append(
-      makeSlider("Cutoff Offset", p.common[0x22] - 64, -63, 63, { accent: "var(--amber)", onChange: (v) => setCommon(p, 0x22, v + 64) }),
-      makeSlider("Resonance Offset", p.common[0x23] - 64, -63, 63, { accent: "var(--amber)", onChange: (v) => setCommon(p, 0x23, v + 64) }),
-      makeSlider("Attack Offset", p.common[0x24] - 64, -63, 63, { accent: "var(--amber)", onChange: (v) => setCommon(p, 0x24, v + 64) }),
-      makeSlider("Release Offset", p.common[0x25] - 64, -63, 63, { accent: "var(--amber)", onChange: (v) => setCommon(p, 0x25, v + 64) }),
+      makeSlider("Cutoff Offset", p.common[0x22] - 64, -63, 63, { accent: "var(--red)", onChange: (v) => setCommon(p, 0x22, v + 64) }),
+      makeSlider("Resonance Offset", p.common[0x23] - 64, -63, 63, { accent: "var(--red)", onChange: (v) => setCommon(p, 0x23, v + 64) }),
+      makeSlider("Attack Offset", p.common[0x24] - 64, -63, 63, { accent: "var(--red)", onChange: (v) => setCommon(p, 0x24, v + 64) }),
+      makeSlider("Release Offset", p.common[0x25] - 64, -63, 63, { accent: "var(--red)", onChange: (v) => setCommon(p, 0x25, v + 64) }),
       makeSelect("Structure 1 & 2", p.tmt[0x00], structures, (v) => setTmt(0x00, v)),
       makeSelect("Booster 1 & 2", p.tmt[0x01], CAT.boosters, (v) => setTmt(0x01, v)),
       makeSelect("Structure 3 & 4", p.tmt[0x02], structures, (v) => setTmt(0x02, v)),
@@ -1098,13 +1080,13 @@
       for (let s = 0; s < 16; s++) {
         const val = (tn[0x8a + s] || 64) - 64; // -36...+36
         const bh = (Math.abs(val) / 36) * (midY - 8);
-        ctx.fillStyle = val >= 0 ? col : "#ff9429";
+        ctx.fillStyle = val >= 0 ? col : "#e53935";
         const x = s * stepW + 4;
         const bw = Math.max(4, stepW - 8);
         const y = val >= 0 ? midY - Math.max(2, bh) : midY;
         ctx.fillRect(x, y, bw, Math.max(2, bh));
 
-        ctx.fillStyle = "#939cab";
+        ctx.fillStyle = "#8b95a5";
         ctx.fillText(String(s + 1), s * stepW + stepW / 2, h - 4);
       }
     };
@@ -1163,7 +1145,7 @@
 
     for (let bus = 0; bus < 4; bus++) {
       const base = 0x2b + bus * 9;
-      const card = makeCard(`Matrix Control ${bus + 1}`, "var(--amber)");
+      const card = makeCard(`Matrix Control ${bus + 1}`, "var(--silver)");
       card.appendChild(
         makeSelect("Modulation Source", p.common[base], CAT.matrixSources, (v) => setCommon(p, base, v))
       );
@@ -1187,7 +1169,7 @@
         dstSel.onchange = () => setCommon(p, dstOff, Number(dstSel.value));
 
         const sensSlider = makeSlider("Sens", p.common[snsOff] - 64, -63, 63, {
-          accent: "var(--amber)",
+          accent: "var(--blue)",
           onChange: (v) => setCommon(p, snsOff, v + 64)
         });
 
@@ -1201,7 +1183,7 @@
             const st = p.tones[t][swOff] & 0x03;
             b.textContent = `T${t + 1}:${st === 0 ? "OFF" : st === 1 ? "ON" : "REV"}`;
             b.style.borderColor = st === 0 ? "" : CAT.toneColors[t];
-            b.style.color = st === 0 ? "var(--muted)" : CAT.toneColors[t];
+            b.style.color = st === 0 ? "var(--silver-mid)" : CAT.toneColors[t];
           };
           renderSw();
           b.onclick = () => {
@@ -1225,22 +1207,22 @@
     const grid = document.createElement("div");
     grid.className = "grid-2col";
 
-    const mCard = makeCard("Patch Multi-Effects (MFX — 80 Algorithms)", "var(--amber)");
+    const mCard = makeCard("Patch Multi-Effects (MFX — 80 Algorithms)", "var(--blue-bright)");
     const setMfx = (off, v) => {
       p.mfx[off] = v & 0x7f;
       queueSliceWrite("mfx", off, [p.mfx[off]]);
     };
     mCard.append(
       makeSelect("MFX Algorithm", p.mfx[0x00], CAT.mfxTypes, (v) => setMfx(0x00, v)),
-      makeSlider("Dry Send Level", p.mfx[0x01], 0, 127, { accent: "var(--amber)", defaultValue: 127, onChange: (v) => setMfx(0x01, v) }),
-      makeSlider("Chorus Send Level", p.mfx[0x02], 0, 127, { accent: "var(--amber)", onChange: (v) => setMfx(0x02, v) }),
-      makeSlider("Reverb Send Level", p.mfx[0x03], 0, 127, { accent: "var(--amber)", onChange: (v) => setMfx(0x03, v) })
+      makeSlider("Dry Send Level", p.mfx[0x01], 0, 127, { accent: "var(--blue)", defaultValue: 127, onChange: (v) => setMfx(0x01, v) }),
+      makeSlider("Chorus Send Level", p.mfx[0x02], 0, 127, { accent: "var(--blue)", onChange: (v) => setMfx(0x02, v) }),
+      makeSlider("Reverb Send Level", p.mfx[0x03], 0, 127, { accent: "var(--blue)", onChange: (v) => setMfx(0x03, v) })
     );
     for (let i = 0; i < 16; i++) {
       const off = 0x11 + i * 4;
       const cur = decSignedFx(p.mfx[off], p.mfx[off + 1], p.mfx[off + 2], p.mfx[off + 3]);
       mCard.appendChild(makeSlider(`MFX Param ${i + 1}`, cur, -20000, 20000, {
-        accent: "var(--amber)", defaultValue: 0,
+        accent: "var(--blue)", defaultValue: 0,
         onChange: (v) => {
           const n = encSignedFx(v);
           for (let k = 0; k < 4; k++) p.mfx[off + k] = n[k];
@@ -1386,7 +1368,7 @@
       btnCancel.onclick = close;
 
       const btnConnect = document.createElement("button");
-      btnConnect.className = "btn btn-amber";
+      btnConnect.className = "btn btn-blue";
       btnConnect.textContent = "Connect & Sync";
       btnConnect.onclick = async () => {
         close();
@@ -1412,7 +1394,7 @@
       const curName = patchNameFromBytes(state.activePatch.common);
       box.innerHTML = `
         <div style="font-size:14px;font-weight:800">Write Patch to JUNO-Di User Memory (U001–U128)</div>
-        <div style="color:var(--muted);font-size:11px">Permanently writes <b>${escapeHtml(curName)}</b> into the selected internal User Patch slot on your JUNO-Di.</div>
+        <div style="color:var(--silver-mid);font-size:11px">Permanently writes <b>${escapeHtml(curName)}</b> into the selected internal User Patch slot on your JUNO-Di.</div>
       `;
       const sel = document.createElement("select");
       sel.className = "ctrl-select";
@@ -1435,7 +1417,7 @@
       bCancel.onclick = close;
 
       const bWrite = document.createElement("button");
-      bWrite.className = "btn btn-amber";
+      bWrite.className = "btn btn-red";
       bWrite.textContent = "Write to JUNO-Di";
       bWrite.onclick = async () => {
         bWrite.disabled = true;
@@ -1478,7 +1460,7 @@
         listDiv.innerHTML = "";
       };
       const bDone = document.createElement("button");
-      bDone.className = "btn btn-sm btn-amber";
+      bDone.className = "btn btn-sm btn-blue";
       bDone.textContent = "Done";
       bDone.onclick = close;
       hBtns.append(bClear, bDone);
@@ -1489,9 +1471,9 @@
       state.logs.forEach((entry) => {
         const d = document.createElement("div");
         d.className = "log-item";
-        const col = entry.direction === "TX" ? "var(--amber)" : entry.direction === "RX" ? "var(--cyan)" : "var(--green)";
+        const col = entry.direction === "TX" ? "var(--red-bright)" : entry.direction === "RX" ? "var(--blue-bright)" : "var(--silver)";
         d.innerHTML = `<div><b style="color:${col}">[${entry.direction}]</b> ${escapeHtml(entry.summary)}</div>
-          ${entry.hex ? `<div style="color:var(--muted)">${escapeHtml(entry.hex)}</div>` : ""}`;
+          ${entry.hex ? `<div style="color:var(--silver-mid)">${escapeHtml(entry.hex)}</div>` : ""}`;
         listDiv.appendChild(d);
       });
 
@@ -1545,9 +1527,182 @@
   }
 
   function escapeHtml(s) {
-    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
+  }
+
+  // --- Shared Actions for Toolbar & Native macOS Menu Bar ---
+  async function saveCurrentToLocalLibrary() {
+    if (!state.activePatch) return;
+    try {
+      const lib = await invoke("save_to_local_library", {
+        notes: `${state.status.currentBankId} ${String((state.status.currentProgram || 0) + 1).padStart(3, "0")}`,
+        patch: state.activePatch
+      });
+      state.localLibrary = lib;
+      state.sidebarTab = "library";
+      renderSidebar();
+      setStatus(`Saved '${patchNameFromBytes(state.activePatch.common)}' to Local Library`);
+    } catch (e) {
+      setStatus(`Save error: ${e}`);
+    }
+  }
+
+  async function scanUserBankSlots() {
+    try {
+      state.sidebarTab = "user";
+      renderSidebar();
+      setStatus("Scanning 128 User Patches from JUNO-Di…");
+      document.getElementById("scanProgressWrap").classList.remove("hidden");
+      const slots = await invoke("scan_user_bank");
+      state.userSlots = slots;
+      renderSidebar();
+      setStatus("Loaded 128 User Patch slots from JUNO-Di");
+    } catch (e) {
+      setStatus(`${e}`);
+    } finally {
+      document.getElementById("scanProgressWrap").classList.add("hidden");
+    }
+  }
+
+  async function syncFromHardware() {
+    setStatus("Reading active patch from JUNO-Di…");
+    try {
+      const snap = await invoke("sync_active_patch");
+      applyFullSnapshot(snap, `Synced '${patchNameFromBytes(snap.activePatch.common)}' from JUNO-Di`);
+    } catch (e) {
+      setStatus(`${e}`);
+    }
+  }
+
+  async function pushToSynthTemp() {
+    if (!state.activePatch) return;
+    setStatus("Pushing editor patch to JUNO-Di Temporary memory…");
+    try {
+      const snap = await invoke("push_patch_to_temp", { patch: state.activePatch });
+      applyFullSnapshot(snap, `Pushed '${patchNameFromBytes(snap.activePatch.common)}' to JUNO-Di`);
+    } catch (e) {
+      setStatus(`${e}`);
+    }
+  }
+
+  async function reconnectHardware() {
+    setStatus("Scanning MIDI ports & handshaking with JUNO-Di…");
+    try {
+      const snap = await invoke("refresh_and_connect", { inIndex: null, outIndex: null });
+      applyFullSnapshot(
+        snap,
+        snap.status.isConnected
+          ? `Synced '${patchNameFromBytes(snap.activePatch.common)}' from ${snap.status.inputName}`
+          : "JUNO-Di not detected — ensure USB Driver is set to GENERIC"
+      );
+    } catch (e) {
+      setStatus(`${e}`);
+    }
+  }
+
+  async function switchSynthSoundMode(mode) {
+    setStatus(`Switching JUNO-Di to ${mode === 1 ? "PERFORM" : "PATCH"} mode…`);
+    try {
+      const snap = await invoke("set_sound_mode", { mode });
+      applyFullSnapshot(snap, `Switched to ${mode === 1 ? "PERFORM" : "PATCH"} mode`);
+    } catch (e) {
+      setStatus(`${e}`);
+    }
+  }
+
+  async function toggleHardwareVelocity() {
+    const next = state.status.keyboardVelocity === 0 ? 100 : 0;
+    try {
+      state.status.keyboardVelocity = await invoke("set_keyboard_velocity", { velocityMode: next });
+      renderHeader();
+      setStatus(next === 0
+        ? "Hardware Keyboard Velocity set to REAL (velocity-sensitive)"
+        : "Hardware Keyboard Velocity set to FIXED (100)");
+    } catch (e) {
+      setStatus(`${e}`);
+    }
+  }
+
+  function copySelectedTone() {
+    if (!state.activePatch) return;
+    state.copiedTone = [...state.activePatch.tones[state.selectedTone]];
+    renderHeader();
+    setStatus(`Copied Tone ${state.selectedTone + 1}`);
+  }
+
+  async function pasteSelectedTone() {
+    if (!state.copiedTone || !state.activePatch) return;
+    state.activePatch.tones[state.selectedTone] = [...state.copiedTone];
+    const snap = await invoke("push_patch_to_temp", { patch: state.activePatch });
+    applyFullSnapshot(snap, `Pasted into Tone ${state.selectedTone + 1}`);
+  }
+
+  async function initActivePatch() {
+    const snap = await invoke("initialize_patch");
+    applyFullSnapshot(snap, "Initialized INIT PATCH in Temporary memory");
+  }
+
+  function handleMenuAction(action) {
+    switch (action) {
+      case "menu-import":
+        document.getElementById("hiddenFileInput").click();
+        break;
+      case "menu-save-lib":
+        saveCurrentToLocalLibrary();
+        break;
+      case "menu-save-as":
+        if (state.activePatch) exportPatchSyx(state.activePatch);
+        break;
+      case "menu-backup-bank":
+        backupFullUserBank();
+        break;
+      case "menu-copy-tone":
+        copySelectedTone();
+        break;
+      case "menu-paste-tone":
+        pasteSelectedTone();
+        break;
+      case "menu-init-patch":
+        initActivePatch();
+        break;
+      case "menu-sync":
+        syncFromHardware();
+        break;
+      case "menu-push":
+        pushToSynthTemp();
+        break;
+      case "menu-write-user":
+        showWriteUserModal();
+        break;
+      case "menu-scan-user":
+        scanUserBankSlots();
+        break;
+      case "menu-mode-patch":
+        switchSynthSoundMode(0);
+        break;
+      case "menu-mode-perform":
+        switchSynthSoundMode(1);
+        break;
+      case "menu-toggle-vel":
+        toggleHardwareVelocity();
+        break;
+      case "menu-ports":
+        showPortsModal();
+        break;
+      case "menu-reconnect":
+        reconnectHardware();
+        break;
+      case "menu-monitor":
+        showMonitorModal();
+        break;
+      case "menu-panic":
+        invoke("stop_all_notes").catch(() => {});
+        break;
+      default:
+        break;
+    }
   }
 
   // --- Wire Static Event Listeners ---
@@ -1595,68 +1750,17 @@
       if (state.editorTab === "common") renderEditor();
     };
 
-    document.getElementById("btnKbdVel").onclick = async () => {
-      const next = state.status.keyboardVelocity === 0 ? 100 : 0;
-      try {
-        state.status.keyboardVelocity = await invoke("set_keyboard_velocity", { velocityMode: next });
-        renderHeader();
-        setStatus(next === 0
-          ? "Hardware Keyboard Velocity set to REAL (velocity-sensitive)"
-          : "Hardware Keyboard Velocity set to FIXED (100)");
-      } catch (e) {
-        setStatus(`${e}`);
-      }
-    };
+    document.getElementById("btnKbdVel").onclick = toggleHardwareVelocity;
 
     document.querySelectorAll("#modeSwitch .seg-btn").forEach((btn) => {
-      btn.onclick = async () => {
-        const mode = Number(btn.dataset.mode);
-        setStatus(`Switching JUNO-Di to ${mode === 1 ? "PERFORM" : "PATCH"} mode…`);
-        try {
-          const snap = await invoke("set_sound_mode", { mode });
-          applyFullSnapshot(snap, `Switched to ${mode === 1 ? "PERFORM" : "PATCH"} mode`);
-        } catch (e) {
-          setStatus(`${e}`);
-        }
-      };
+      btn.onclick = () => switchSynthSoundMode(Number(btn.dataset.mode));
     });
 
     document.getElementById("btnPorts").onclick = showPortsModal;
-    document.getElementById("btnReconnect").onclick = async () => {
-      setStatus("Scanning MIDI ports & handshaking with JUNO-Di…");
-      try {
-        const snap = await invoke("refresh_and_connect", { inIndex: null, outIndex: null });
-        applyFullSnapshot(
-          snap,
-          snap.status.isConnected
-            ? `Synced '${patchNameFromBytes(snap.activePatch.common)}' from ${snap.status.inputName}`
-            : "JUNO-Di not detected — ensure USB Driver is set to GENERIC"
-        );
-      } catch (e) {
-        setStatus(`${e}`);
-      }
-    };
-
-    document.getElementById("btnSync").onclick = async () => {
-      setStatus("Reading active patch from JUNO-Di…");
-      try {
-        const snap = await invoke("sync_active_patch");
-        applyFullSnapshot(snap, `Synced '${patchNameFromBytes(snap.activePatch.common)}' from JUNO-Di`);
-      } catch (e) {
-        setStatus(`${e}`);
-      }
-    };
-
-    document.getElementById("btnPush").onclick = async () => {
-      setStatus("Pushing editor patch to JUNO-Di Temporary memory…");
-      try {
-        const snap = await invoke("push_patch_to_temp", { patch: state.activePatch });
-        applyFullSnapshot(snap, `Pushed '${patchNameFromBytes(snap.activePatch.common)}' to JUNO-Di`);
-      } catch (e) {
-        setStatus(`${e}`);
-      }
-    };
-
+    document.getElementById("btnReconnect").onclick = reconnectHardware;
+    document.getElementById("btnSaveLib").onclick = saveCurrentToLocalLibrary;
+    document.getElementById("btnSync").onclick = syncFromHardware;
+    document.getElementById("btnPush").onclick = pushToSynthTemp;
     document.getElementById("btnWriteUser").onclick = showWriteUserModal;
     document.getElementById("btnMonitor").onclick = showMonitorModal;
 
@@ -1683,21 +1787,9 @@
     document.getElementById("btnPanic").onclick = () => invoke("stop_all_notes").catch(() => {});
 
     // Tone utilities
-    document.getElementById("btnCopyTone").onclick = () => {
-      state.copiedTone = [...state.activePatch.tones[state.selectedTone]];
-      renderHeader();
-      setStatus(`Copied Tone ${state.selectedTone + 1}`);
-    };
-    document.getElementById("btnPasteTone").onclick = async () => {
-      if (!state.copiedTone) return;
-      state.activePatch.tones[state.selectedTone] = [...state.copiedTone];
-      const snap = await invoke("push_patch_to_temp", { patch: state.activePatch });
-      applyFullSnapshot(snap, `Pasted into Tone ${state.selectedTone + 1}`);
-    };
-    document.getElementById("btnInitPatch").onclick = async () => {
-      const snap = await invoke("initialize_patch");
-      applyFullSnapshot(snap, "Initialized INIT PATCH in Temporary memory");
-    };
+    document.getElementById("btnCopyTone").onclick = copySelectedTone;
+    document.getElementById("btnPasteTone").onclick = pasteSelectedTone;
+    document.getElementById("btnInitPatch").onclick = initActivePatch;
 
     // Sidebar & Editor Tabs
     document.querySelectorAll("#sidebarTabs .seg-btn").forEach((b) => {
@@ -1715,7 +1807,7 @@
 
     // File import input
     document.getElementById("hiddenFileInput").onchange = async (ev) => {
-      const file = ev.target.files?.[0];
+      const file = ev.target.files && ev.target.files[0];
       if (!file) return;
       const buf = new Uint8Array(await file.arrayBuffer());
       try {
@@ -1736,11 +1828,52 @@
         ev.currentTarget.classList.add("hidden");
       }
     };
+
+    // Fallback keyboard shortcuts on Windows / Linux (macOS uses native Menu Bar accelerators)
+    window.addEventListener("keydown", (ev) => {
+      if (state.status.platform === "macos") return;
+      if (!(ev.ctrlKey || ev.metaKey)) return;
+      const k = (ev.key || "").toLowerCase();
+      if (k === "s" && ev.shiftKey) {
+        ev.preventDefault();
+        handleMenuAction("menu-save-as");
+      } else if (k === "s") {
+        ev.preventDefault();
+        handleMenuAction("menu-save-lib");
+      } else if (k === "o") {
+        ev.preventDefault();
+        handleMenuAction("menu-import");
+      } else if (k === "b") {
+        ev.preventDefault();
+        handleMenuAction("menu-backup-bank");
+      } else if (k === "r" && ev.shiftKey) {
+        ev.preventDefault();
+        handleMenuAction("menu-scan-user");
+      } else if (k === "r") {
+        ev.preventDefault();
+        handleMenuAction("menu-sync");
+      } else if (k === "p") {
+        ev.preventDefault();
+        handleMenuAction("menu-push");
+      } else if (k === "w" && ev.shiftKey) {
+        ev.preventDefault();
+        handleMenuAction("menu-write-user");
+      } else if (k === "l") {
+        ev.preventDefault();
+        handleMenuAction("menu-monitor");
+      } else if (k === ".") {
+        ev.preventDefault();
+        handleMenuAction("menu-panic");
+      }
+    });
   }
 
-  // --- Subscribe to Live Backend MIDI Events ---
+  // --- Subscribe to Live Backend MIDI & Native Menu Events ---
   async function subscribeBackendEvents() {
     if (!tauriEvent) return;
+    await tauriEvent.listen("menu-action", (ev) => {
+      handleMenuAction(ev.payload);
+    });
     await tauriEvent.listen("patch-updated", (ev) => {
       state.activePatch = ev.payload;
       renderHeader();

@@ -3,23 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Juno DI Revived — Patch Editor &amp; Librarian</title>
+  <title>Juno DI Revived — Roland JUNO-Di Patch Editor &amp; Librarian</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
     <!-- Left Librarian Sidebar -->
     <aside class="sidebar">
+      <div class="juno-stripe"></div>
       <div class="sidebar-header">
         <div class="brand-row">
-          <span class="brand-dot"></span>
-          <span class="brand-title">LIBRARIAN</span>
-          <span id="osBadge" class="os-badge">DESKTOP</span>
+          <span class="brand-bars"><span class="brand-bar-red"></span><span class="brand-bar-blue"></span></span>
+          <span class="brand-title">JUNO-Di LIBRARIAN</span>
+          <span id="osBadge" class="os-badge">MACOS</span>
         </div>
         <div class="seg-group" id="sidebarTabs">
           <button class="seg-btn active" data-tab="user">User (128)</button>
           <button class="seg-btn" data-tab="presets">Presets</button>
-          <button class="seg-btn" data-tab="library">Local Lib</button>
+          <button class="seg-btn" data-tab="library">Library</button>
         </div>
       </div>
 
@@ -33,14 +34,18 @@
 
     <!-- Main Synth Editor Area -->
     <main class="main-pane">
-      <!-- Top Hardware Connection & Audition Strip -->
+      <div class="juno-stripe"></div>
+      <!-- Top Hardware Connection, Audition & Quick Actions Strip -->
       <header class="top-toolbar">
         <div class="conn-group">
           <span id="connLed" class="led offline"></span>
-          <span class="hw-title">ROLAND JUNO-Di</span>
+          <span class="hw-badge">
+            <span class="hw-title">ROLAND JUNO-Di</span>
+            <span class="hw-sub">SYNTHESIZER</span>
+          </span>
           <span id="connSummary" class="conn-summary">USB Offline (Use GENERIC Mode)</span>
-          <button id="btnPorts" class="btn btn-sm" title="Select MIDI Input/Output Ports">MIDI Ports</button>
-          <button id="btnReconnect" class="btn btn-sm" title="Reconnect &amp; Handshake">Reconnect</button>
+          <button id="btnPorts" class="btn btn-xs" title="Select MIDI Input/Output Ports (⌘,)">Ports</button>
+          <button id="btnReconnect" class="btn btn-xs" title="Reconnect &amp; Handshake with JUNO-Di">Reconnect</button>
         </div>
 
         <div class="audition-group">
@@ -49,21 +54,23 @@
           <button class="btn btn-xs" data-chord="60">C4</button>
           <button class="btn btn-xs" data-chord="60,64,67,71">Maj7</button>
           <button class="btn btn-xs" data-chord="57,60,64,67,71">Min9</button>
-          <button id="btnPanic" class="btn btn-xs" title="All Notes Off">■</button>
-          <span class="mini-label" title="Audition Note Velocity (test 4 velocity layers!)">Vel</span>
-          <input id="auditionVel" type="range" min="1" max="127" value="102" class="mini-slider" />
+          <button id="btnPanic" class="btn btn-xs" title="All Notes Off (⌘.)">■</button>
+          <span class="toolbar-sep"></span>
+          <span class="mini-label" title="Audition Note Velocity (test 4 velocity layers)">VEL</span>
+          <input id="auditionVel" type="range" min="1" max="127" value="102" class="mini-slider blue" />
           <span id="auditionVelVal" class="mono-val">102</span>
         </div>
 
         <div class="action-group">
-          <button id="btnSync" class="btn btn-sm">SYNC Read</button>
-          <button id="btnPush" class="btn btn-sm">Push to Synth</button>
-          <button id="btnWriteUser" class="btn btn-sm btn-amber">Write User…</button>
-          <button id="btnMonitor" class="btn btn-sm" title="Live MIDI &amp; SysEx Monitor">SysEx Log</button>
+          <button id="btnSaveLib" class="btn btn-sm" title="Save Active Patch to Local Library (File → Save, ⌘S)">Save</button>
+          <button id="btnSync" class="btn btn-sm btn-blue" title="Read Active Patch from JUNO-Di (JUNO-Di → Sync Read, ⌘R)">Sync</button>
+          <button id="btnPush" class="btn btn-sm" title="Push Patch to JUNO-Di Temporary Memory (⌘P)">Push</button>
+          <button id="btnWriteUser" class="btn btn-sm btn-red" title="Permanently Write Patch to JUNO-Di User Slot (⇧⌘W)">Write…</button>
+          <button id="btnMonitor" class="btn btn-xs" title="Live MIDI &amp; SysEx Monitor (⌘L)">Log</button>
         </div>
       </header>
 
-      <!-- Backlit JUNO-Di LCD + Tone 1-4 Master Strip -->
+      <!-- Backlit JUNO-Di Cobalt LCD + Tone 1-4 Master Strip -->
       <section class="lcd-strip">
         <div class="lcd-box">
           <div class="lcd-row-top">
@@ -79,12 +86,12 @@
           <div class="lcd-row-bottom">
             <label class="lcd-inline">
               <span>LEVEL</span>
-              <input id="lcdLevel" type="range" min="0" max="127" value="120" class="mini-slider cyan" />
+              <input id="lcdLevel" type="range" min="0" max="127" value="120" class="mini-slider blue" />
               <span id="lcdLevelVal" class="mono-val">120</span>
             </label>
             <label class="lcd-inline">
               <span>PAN</span>
-              <input id="lcdPan" type="range" min="0" max="127" value="64" class="mini-slider cyan" />
+              <input id="lcdPan" type="range" min="0" max="127" value="64" class="mini-slider blue" />
               <span id="lcdPanVal" class="mono-val">C</span>
             </label>
             <button id="btnPoly" class="pill-toggle active">POLY</button>
@@ -98,9 +105,9 @@
           <div class="tones-master-hdr">
             <span>TONES (1–4)</span>
             <div class="tones-util-btns">
-              <button id="btnCopyTone" class="btn btn-xs" title="Copy Selected Tone">Copy</button>
-              <button id="btnPasteTone" class="btn btn-xs" title="Paste into Selected Tone" disabled>Paste</button>
-              <button id="btnInitPatch" class="btn btn-xs" title="Initialize Patch">Init</button>
+              <button id="btnCopyTone" class="btn btn-xs" title="Copy Selected Tone (⇧⌘C)">Copy</button>
+              <button id="btnPasteTone" class="btn btn-xs" title="Paste into Selected Tone (⇧⌘V)" disabled>Paste</button>
+              <button id="btnInitPatch" class="btn btn-xs" title="Initialize Patch (⌘I)">Init</button>
             </div>
           </div>
           <div id="toneMasterGrid" class="tones-master-grid"></div>

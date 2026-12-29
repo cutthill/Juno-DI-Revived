@@ -4,7 +4,7 @@
 #
 # Usage:
 #   ./release_macos_dmgs.sh              # Builds DMGs into ./dist-macos/
-#   ./release_macos_dmgs.sh v0.1.1       # Builds DMGs and uploads them to GitHub Release tag v0.1.1
+#   ./release_macos_dmgs.sh v1.0.0       # Builds DMGs and uploads them to GitHub Release tag v1.0.0
 
 set -euo pipefail
 
@@ -26,11 +26,14 @@ fi
 build_arch_dmg() {
   local rust_target="$1"
   local dmg_arch="$2"
+  local min_os="$3"
   local stage_dir="$OUT_DIR/stage-${dmg_arch}"
   local app_dir="$stage_dir/Juno DI Revived.app"
   local dmg_path="$OUT_DIR/Juno.DI.Revived_${VERSION}_${dmg_arch}.dmg"
 
-  echo "-> Compiling Rust release binary for ${rust_target}..."
+  echo "-> Compiling Rust release binary for ${rust_target} (macOS ${min_os}+)..."
+  MACOSX_DEPLOYMENT_TARGET="${min_os}" \
+  RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-mmacosx-version-min=${min_os}" \
   cargo build --release --manifest-path "$SCRIPT_DIR/src-tauri/Cargo.toml" --target "$rust_target"
 
   rm -rf "$stage_dir" "$dmg_path"
@@ -66,7 +69,7 @@ build_arch_dmg() {
     <key>CFBundleVersion</key>
     <string>${VERSION}</string>
     <key>LSMinimumSystemVersion</key>
-    <string>14.0</string>
+    <string>${min_os}</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>
@@ -79,8 +82,8 @@ PLIST
   echo "   Created: $dmg_path"
 }
 
-build_arch_dmg "aarch64-apple-darwin" "aarch64"
-build_arch_dmg "x86_64-apple-darwin" "x64"
+build_arch_dmg "aarch64-apple-darwin" "aarch64" "11.0"
+build_arch_dmg "x86_64-apple-darwin" "x64" "10.14"
 
 if [[ -n "$TAG_TO_UPLOAD" ]]; then
   echo "=== Uploading macOS DMGs to GitHub Release ${TAG_TO_UPLOAD} ==="

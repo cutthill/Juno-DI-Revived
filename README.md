@@ -1,7 +1,7 @@
 # Juno DI Revived
 
-**Version:** `0.1.1` (Cross-Platform Preview)  
-**Supported Platforms:** **macOS** (Apple Silicon & Intel, macOS 14–28+), **Windows** (Windows 10/11 x64), and **Linux** (x86_64 `.deb` / `.AppImage`).
+**Version:** `1.0.0`  
+**Supported Platforms:** **macOS** (Apple Silicon macOS 11–28+ & Intel macOS 10.14+), **Windows** (Windows 10/11 x64), and **Linux** (x86_64 `.deb` / `.rpm` / `.AppImage`).
 
 A lightweight, native cross-platform **Patch Editor & Librarian** for the **Roland JUNO-Di** synthesizer, powered by **Rust (`midir` + Tauri v2)**. Uses native **CoreMIDI** on macOS, **WinMM** on Windows, and **ALSA** on Linux—requiring zero proprietary Roland kernel drivers.
 
@@ -11,7 +11,7 @@ A lightweight, native cross-platform **Patch Editor & Librarian** for the **Rola
 
 Pre-built installers for all three operating systems are automatically built and attached on the [**Releases**](https://github.com/cutthill/Juno-DI-Revived/releases) page:
 
-- **macOS:** `.dmg` / `.app` (`aarch64` for Apple Silicon, `x64` for Intel). *On first launch, right-click `Juno DI Revived.app` → **Open** (ad-hoc signed).*
+- **macOS:** `.dmg` / `.app` (`aarch64` for Apple Silicon macOS 11–28+, `x64` for Intel macOS 10.14+). *On first launch, right-click `Juno DI Revived.app` → **Open** (ad-hoc signed).*
 - **Windows:** `_x64-setup.exe` (NSIS installer) or `_x64_en-US.msi`.
 - **Linux:** `_amd64.deb` (Debian/Ubuntu) or `_amd64.AppImage`.
 
@@ -46,6 +46,7 @@ Because Roland discontinued its proprietary `VENDOR` USB driver for modern opera
   7. **Effects (MFX):** All 80 MFX algorithms (`00: THROUGH` – `79: VOCODER`), Chorus, Reverb, and per-Tone sends.
   8. **4-Tone Grid:** Classic Roland side-by-side 4-column Tone comparison editor.
 - **Velocity Layer Audition Bar:** Built-in `C3 / C4 / Maj7 / Min9` triggers with a live **Velocity (`1–127`)** slider to test multi-velocity layers directly from your computer.
+- **Native macOS Menu Bar & Roland JUNO Styling:** Full macOS Menu Bar integration (`File`, `Edit`, `JUNO-Di`) for quick library saving (`⌘S`), `.syx` export (`⇧⌘S`), importing (`⌘O`), bank backups (`⌘B`), and hardware sync (`⌘R` / `⌘P` / `⇧⌘W`), styled in classic Roland JUNO Blue, Red, Silver, and Black.
 
 ---
 
@@ -66,7 +67,7 @@ cargo build --release
 ### Build & Upload Both macOS DMGs (`aarch64` + `x64`) Locally
 ```bash
 ./release_macos_dmgs.sh           # Builds Apple Silicon & Intel DMGs into ./dist-macos/
-./release_macos_dmgs.sh v0.1.1    # Builds and uploads both DMGs to a GitHub Release tag
+./release_macos_dmgs.sh v1.0.0    # Builds and uploads both DMGs to a GitHub Release tag
 ```
 
 ## Documentation Reference

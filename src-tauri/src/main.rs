@@ -613,7 +613,7 @@ fn clear_midi_logs(engine: State<'_, Arc<JunoMidiEngine>>) {
 }
 
 fn run_hardware_verification_cli() {
-    println!("=== Juno DI Revived v0.1.1 (Rust + midir Cross-Platform Engine) ===");
+    println!("=== Juno DI Revived v1.0.0 (Rust + midir Cross-Platform Engine) ===");
     let engine = JunoMidiEngine::new();
     let (ins, outs) = engine.enumerate_ports();
     println!(
@@ -679,6 +679,221 @@ fn run_hardware_verification_cli() {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn setup_macos_menu(app: &mut tauri::App) -> tauri::Result<()> {
+    use tauri::menu::{MenuBuilder, MenuItem, SubmenuBuilder, WINDOW_SUBMENU_ID};
+    use tauri::Emitter;
+
+    let handle = app.handle();
+
+    let app_submenu = SubmenuBuilder::new(handle, "Juno DI Revived")
+        .about(None)
+        .separator()
+        .services()
+        .separator()
+        .hide()
+        .hide_others()
+        .show_all()
+        .separator()
+        .quit()
+        .build()?;
+
+    let item_import = MenuItem::with_id(
+        handle,
+        "menu-import",
+        "Import Patch or Bank (.syx / .json)…",
+        true,
+        Some("CmdOrCtrl+O"),
+    )?;
+    let item_save_lib = MenuItem::with_id(
+        handle,
+        "menu-save-lib",
+        "Save to Local Library",
+        true,
+        Some("CmdOrCtrl+S"),
+    )?;
+    let item_save_as = MenuItem::with_id(
+        handle,
+        "menu-save-as",
+        "Save Patch As (.syx)…",
+        true,
+        Some("CmdOrCtrl+Shift+S"),
+    )?;
+    let item_backup_bank = MenuItem::with_id(
+        handle,
+        "menu-backup-bank",
+        "Backup User Bank (128 Patches)…",
+        true,
+        Some("CmdOrCtrl+B"),
+    )?;
+
+    let file_submenu = SubmenuBuilder::new(handle, "File")
+        .item(&item_import)
+        .separator()
+        .item(&item_save_lib)
+        .item(&item_save_as)
+        .separator()
+        .item(&item_backup_bank)
+        .separator()
+        .close_window()
+        .build()?;
+
+    let item_copy_tone = MenuItem::with_id(
+        handle,
+        "menu-copy-tone",
+        "Copy Selected Tone",
+        true,
+        Some("CmdOrCtrl+Shift+C"),
+    )?;
+    let item_paste_tone = MenuItem::with_id(
+        handle,
+        "menu-paste-tone",
+        "Paste into Selected Tone",
+        true,
+        Some("CmdOrCtrl+Shift+V"),
+    )?;
+    let item_init_patch = MenuItem::with_id(
+        handle,
+        "menu-init-patch",
+        "Initialize Patch",
+        true,
+        Some("CmdOrCtrl+I"),
+    )?;
+
+    let edit_submenu = SubmenuBuilder::new(handle, "Edit")
+        .undo()
+        .redo()
+        .separator()
+        .cut()
+        .copy()
+        .paste()
+        .select_all()
+        .separator()
+        .item(&item_copy_tone)
+        .item(&item_paste_tone)
+        .item(&item_init_patch)
+        .build()?;
+
+    let item_sync = MenuItem::with_id(
+        handle,
+        "menu-sync",
+        "Sync Read from JUNO-Di",
+        true,
+        Some("CmdOrCtrl+R"),
+    )?;
+    let item_push = MenuItem::with_id(
+        handle,
+        "menu-push",
+        "Push Patch to JUNO-Di",
+        true,
+        Some("CmdOrCtrl+P"),
+    )?;
+    let item_write_user = MenuItem::with_id(
+        handle,
+        "menu-write-user",
+        "Write Patch to User Memory…",
+        true,
+        Some("CmdOrCtrl+Shift+W"),
+    )?;
+    let item_scan_user = MenuItem::with_id(
+        handle,
+        "menu-scan-user",
+        "Scan 128 User Patches",
+        true,
+        Some("CmdOrCtrl+Shift+R"),
+    )?;
+    let item_mode_patch = MenuItem::with_id(
+        handle,
+        "menu-mode-patch",
+        "Switch to Patch Mode",
+        true,
+        Some("CmdOrCtrl+1"),
+    )?;
+    let item_mode_perform = MenuItem::with_id(
+        handle,
+        "menu-mode-perform",
+        "Switch to Performance Mode",
+        true,
+        Some("CmdOrCtrl+2"),
+    )?;
+    let item_toggle_vel = MenuItem::with_id(
+        handle,
+        "menu-toggle-vel",
+        "Toggle Keyboard Velocity (REAL / FIXED)",
+        true,
+        None::<&str>,
+    )?;
+    let item_ports = MenuItem::with_id(
+        handle,
+        "menu-ports",
+        "MIDI Ports…",
+        true,
+        Some("CmdOrCtrl+,"),
+    )?;
+    let item_reconnect = MenuItem::with_id(
+        handle,
+        "menu-reconnect",
+        "Reconnect JUNO-Di",
+        true,
+        None::<&str>,
+    )?;
+    let item_monitor = MenuItem::with_id(
+        handle,
+        "menu-monitor",
+        "Live MIDI & SysEx Monitor…",
+        true,
+        Some("CmdOrCtrl+L"),
+    )?;
+    let item_panic = MenuItem::with_id(
+        handle,
+        "menu-panic",
+        "All Notes Off (Panic)",
+        true,
+        Some("CmdOrCtrl+."),
+    )?;
+
+    let juno_submenu = SubmenuBuilder::new(handle, "JUNO-Di")
+        .item(&item_sync)
+        .item(&item_push)
+        .item(&item_write_user)
+        .separator()
+        .item(&item_scan_user)
+        .item(&item_mode_patch)
+        .item(&item_mode_perform)
+        .item(&item_toggle_vel)
+        .separator()
+        .item(&item_ports)
+        .item(&item_reconnect)
+        .item(&item_monitor)
+        .item(&item_panic)
+        .build()?;
+
+    let window_submenu = SubmenuBuilder::with_id(handle, WINDOW_SUBMENU_ID, "Window")
+        .minimize()
+        .maximize()
+        .fullscreen()
+        .separator()
+        .bring_all_to_front()
+        .build()?;
+
+    let menu = MenuBuilder::new(handle)
+        .items(&[
+            &app_submenu,
+            &file_submenu,
+            &edit_submenu,
+            &juno_submenu,
+            &window_submenu,
+        ])
+        .build()?;
+
+    app.set_menu(menu)?;
+    app.on_menu_event(|app_handle, event| {
+        let action: &str = event.id().as_ref();
+        let _ = app_handle.emit("menu-action", action);
+    });
+    Ok(())
+}
+
 fn main() {
     if std::env::args().any(|a| a == "--verify-hardware") {
         run_hardware_verification_cli();
@@ -692,6 +907,10 @@ fn main() {
         .manage(engine)
         .setup(move |app| {
             engine_setup.core.set_app_handle(app.handle().clone());
+            #[cfg(target_os = "macos")]
+            {
+                setup_macos_menu(app)?;
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

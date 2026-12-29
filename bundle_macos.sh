@@ -5,7 +5,13 @@ export PATH="/opt/homebrew/bin:$HOME/.cargo/bin:$PATH"
 SCRIPT_DIR="${0:A:h}"
 cd "$SCRIPT_DIR/src-tauri"
 
-echo "Building Juno DI Revived v0.1.1 (Tauri v2 + Rust midir)..."
+echo "Building Juno DI Revived v1.0.0 (Tauri v2 + Rust midir)..."
+if [[ "$(uname -m)" == "x86_64" ]]; then
+  export MACOSX_DEPLOYMENT_TARGET="10.14"
+  export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-mmacosx-version-min=10.14"
+else
+  export MACOSX_DEPLOYMENT_TARGET="11.0"
+fi
 cargo build --release
 
 BIN_PATH="$SCRIPT_DIR/src-tauri/target/release/juno-di-revived"
@@ -42,11 +48,11 @@ cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.1</string>
+    <string>1.0.0</string>
     <key>CFBundleVersion</key>
-    <string>0.1.1</string>
+    <string>1.0.0</string>
     <key>LSMinimumSystemVersion</key>
-    <string>14.0</string>
+    <string>10.14</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

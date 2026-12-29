@@ -1,6 +1,6 @@
 [package]
 name = "juno-di-revived"
-version = "0.1.1"
+version = "1.0.0"
 description = "Cross-platform Patch Editor & Librarian for the Roland JUNO-Di synthesizer (macOS, Windows, Linux)"
 authors = ["cutthill"]
 license = "MIT"

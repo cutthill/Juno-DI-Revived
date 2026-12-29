@@ -1,6 +1,7 @@
 // Official Roland JUNO-Di Parameter Tables & Catalogs
 window.JUNO_CATALOGS = {
-  toneColors: ["#4cc7fa", "#ff9e33", "#73e07a", "#e07af5"],
+  // Roland JUNO Series Palette: Cobalt Blue, Roland Red, Anodized Silver, Ice Blue
+  toneColors: ["#2f8cff", "#e53935", "#cfd7e3", "#6eb5ff"],
 
   categories: [
     { id: 0, code: "---", name: "No Assign" },
