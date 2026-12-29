@@ -1,6 +1,6 @@
 {
   "name": "juno-di-revived",
-  "version": "0.2.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Cross-platform Roland JUNO-Di Patch Editor & Librarian for macOS, Windows, and Linux",
   "scripts": {

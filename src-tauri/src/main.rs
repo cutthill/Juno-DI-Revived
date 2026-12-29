@@ -613,7 +613,7 @@ fn clear_midi_logs(engine: State<'_, Arc<JunoMidiEngine>>) {
 }
 
 fn run_hardware_verification_cli() {
-    println!("=== Juno DI Revived v0.2.0 (Rust + midir Cross-Platform Engine) ===");
+    println!("=== Juno DI Revived v0.1.1 (Rust + midir Cross-Platform Engine) ===");
     let engine = JunoMidiEngine::new();
     let (ins, outs) = engine.enumerate_ports();
     println!(

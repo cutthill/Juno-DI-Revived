@@ -32,16 +32,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: 'macos-latest'
+          - platform: 'macos-15'
+            target: 'aarch64-apple-darwin'
             args: '--target aarch64-apple-darwin'
             label: 'macOS (Apple Silicon)'
-          - platform: 'macos-latest'
+          - platform: 'macos-15-intel'
+            target: 'x86_64-apple-darwin'
             args: '--target x86_64-apple-darwin'
             label: 'macOS (Intel)'
           - platform: 'windows-latest'
+            target: ''
             args: ''
             label: 'Windows (x64)'
           - platform: 'ubuntu-22.04'
+            target: ''
             args: ''
             label: 'Linux (x64 .deb / .AppImage)'
 
@@ -60,7 +64,7 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.target }}
 
       - name: Cache Rust build artifacts
         uses: swatinem/rust-cache@v2

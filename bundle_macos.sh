@@ -5,7 +5,7 @@ export PATH="/opt/homebrew/bin:$HOME/.cargo/bin:$PATH"
 SCRIPT_DIR="${0:A:h}"
 cd "$SCRIPT_DIR/src-tauri"
 
-echo "Building Juno DI Revived v0.2.0 (Tauri v2 + Rust midir)..."
+echo "Building Juno DI Revived v0.1.1 (Tauri v2 + Rust midir)..."
 cargo build --release
 
 BIN_PATH="$SCRIPT_DIR/src-tauri/target/release/juno-di-revived"
@@ -42,9 +42,9 @@ cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.2.0</string>
+    <string>0.1.1</string>
     <key>CFBundleVersion</key>
-    <string>0.2.0</string>
+    <string>0.1.1</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>NSHighResolutionCapable</key>

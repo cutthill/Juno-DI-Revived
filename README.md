@@ -1,6 +1,6 @@
 # Juno DI Revived
 
-**Version:** `0.2.0` (Cross-Platform Preview)  
+**Version:** `0.1.1` (Cross-Platform Preview)  
 **Supported Platforms:** **macOS** (Apple Silicon & Intel, macOS 14–28+), **Windows** (Windows 10/11 x64), and **Linux** (x86_64 `.deb` / `.AppImage`).
 
 A lightweight, native cross-platform **Patch Editor & Librarian** for the **Roland JUNO-Di** synthesizer, powered by **Rust (`midir` + Tauri v2)**. Uses native **CoreMIDI** on macOS, **WinMM** on Windows, and **ALSA** on Linux—requiring zero proprietary Roland kernel drivers.
