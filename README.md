@@ -44,7 +44,6 @@ Because Roland discontinued its proprietary `VENDOR` USB driver for modern opera
   7. **Effects (MFX):** All 80 MFX algorithms (`00: THROUGH` – `79: VOCODER`), Chorus, Reverb, and per-Tone sends.
   8. **4-Tone Grid:** Classic Roland side-by-side 4-column Tone comparison editor.
 - **Velocity Layer Audition Bar:** Built-in `C3 / C4 / Maj7 / Min9` triggers with a live **Velocity (`1–127`)** slider to test multi-velocity layers directly from your computer.
-- **Native macOS Menu Bar & Roland JUNO Styling:** Full macOS Menu Bar integration (`File`, `Edit`, `JUNO-Di`) for quick library saving (`⌘S`), `.syx` export (`⇧⌘S`), importing (`⌘O`), bank backups (`⌘B`), and hardware sync (`⌘R` / `⌘P` / `⇧⌘W`), styled in classic Roland JUNO Blue, Red, Silver, and Black.
 
 ---
 
