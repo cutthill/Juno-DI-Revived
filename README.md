@@ -26,8 +26,6 @@ Because Roland discontinued its proprietary `VENDOR` USB driver for modern opera
 3. Navigate to the **MIDI** tab → **USB Driver** → set to **`GENERIC`**.
 4. Press **[EXIT]**, power the JUNO-Di **OFF and back ON**, and plug in the USB cable.
 
-*(Tip: If your physical keyboard plays at a fixed velocity, click **`KBD VEL: REAL`** in the app's LCD bar—or go to `MENU → SYSTEM → KBD/CTRL` on the synth—to restore full velocity sensitivity.)*
-
 ---
 
 ## Features
